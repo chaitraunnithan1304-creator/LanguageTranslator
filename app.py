@@ -2,6 +2,55 @@
 import streamlit as st
 import pandas as pd
 import argostranslate.translate as argos
+
+@st.cache_resource
+def setup_argos_models():
+
+    required_pairs = [
+        ("en", "hi"), ("hi", "en"),
+        ("en", "es"), ("es", "en"),
+        ("en", "fr"), ("fr", "en"),
+        ("en", "de"), ("de", "en"),
+        ("en", "ja"), ("ja", "en")
+    ]
+
+    argos_package.update_package_index()
+
+    installed = argos_package.get_installed_packages()
+
+    installed_pairs = {
+        (p.from_code, p.to_code) for p in installed
+    }
+
+    missing = []
+
+    for source, target in required_pairs:
+
+        if (source, target) not in installed_pairs:
+
+            try:
+                success = argos_package.install_package_for_language_pair(
+                    source, target
+                )
+
+                if not success:
+                    missing.append(f"{source} to {target}")
+
+            except Exception as error:
+                missing.append(f"{source} to {target}: {error}")
+
+    return missing
+
+
+with st.spinner("Preparing translation language models..."):
+    missing_models = setup_argos_models()
+
+if missing_models:
+    st.warning(
+        "Some translation models could not be installed: "
+        + ", ".join(missing_models)
+    )
+
 from gtts import gTTS
 from io import BytesIO
 from collections import deque
